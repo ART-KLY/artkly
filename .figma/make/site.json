@@ -1,0 +1,10 @@
+{
+  "description": "Премиальный сайт ART KLY представляет каталог свежей зелени для магазинов, ресторанов и HoReCa и помогает оптовым покупателям запросить прайс и связаться с поставщиком.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
