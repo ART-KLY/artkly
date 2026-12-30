@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #06100d;
+  --color-pine: #103d2b;
+  --color-lime: #c6ff35;
+  --color-paper: #f5f7f1;
+  --color-carbon: #080e0c;
+  --color-panel: #101c16;
+  --color-line: #304239;
+  --color-field: #627a6b;
+  --color-fog: #b5c6ba;
+  --font-sans: 'Manrope', system-ui, sans-serif;
+  --font-display: 'Golos Text', 'Manrope', system-ui, sans-serif;
+}
+
+@keyframes reveal {
+  from { opacity: .42; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes botanical-pulse {
+  0%, 100% { opacity: .47; }
+  50% { opacity: .9; }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    scroll-padding-top: 88px;
+    background-color: var(--color-ink);
+    color-scheme: dark;
+  }
+
+  ::selection {
+    color: var(--color-ink);
+    background: var(--color-lime);
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
