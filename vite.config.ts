@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
+import { getPageMetadata, pageMetadata, siteOrigin } from './src/site'
 
 
 // Vite config — https://vitejs.dev/config/
@@ -22,6 +23,7 @@ export default defineConfig(({ mode }) => {
 react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
+      artKlyPageMetadata(),
       figmaPublicDirSync(),
       figmaErrorOverlayReplay(),
       figmaMissedUpdateReload(),
@@ -51,6 +53,49 @@ react(),
     },
   }
 })
+
+function artKlyPageMetadata(): Plugin {
+  const escape = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  function pageShell(html: string, route: string) {
+    const { title, canonical, meta } = getPageMetadata(route)
+    const tags = Object.entries(meta).flatMap(([key, content]) => content ? [
+      `<meta ${key.startsWith('og:') ? 'property' : 'name'}="${key}" content="${escape(content)}" />`,
+    ] : [])
+    const clean = html
+      .replace(/<title>[\s\S]*?<\/title>/i, '')
+      .replace(/<meta\s+(?:name="description"|property="og:[^"]+")\s+[^>]*>/gi, '')
+      .replace(/<link\s+rel="canonical"\s+[^>]*>/gi, '')
+    return clean.replace('</head>', `  <title>${escape(title)}</title>\n    <link rel="canonical" href="${escape(canonical)}" />\n    ${tags.join('\n    ')}\n  </head>`)
+  }
+  return {
+    name: 'artkly-page-metadata',
+    enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, context) {
+        if (!context.server) return html
+        const route = (context.originalUrl ?? context.path).split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/'
+        return pageShell(html, route === '/index.html' ? '/' : route)
+      },
+    },
+    writeBundle: {
+      order: 'post',
+      handler(output) {
+        if (!output.dir) return
+        const root = output.dir
+        const homeFile = path.join(root, 'index.html')
+        const template = fs.readFileSync(homeFile, 'utf8')
+        for (const route of Object.keys(pageMetadata)) {
+          const file = path.join(root, route.slice(1), 'index.html')
+          fs.mkdirSync(path.dirname(file), { recursive: true })
+          fs.writeFileSync(file, pageShell(template, route))
+        }
+        fs.writeFileSync(path.join(root, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(pageMetadata).map((route) => `  <url><loc>${siteOrigin}${route}</loc></url>`).join('\n')}\n</urlset>\n`)
+        fs.writeFileSync(path.join(root, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteOrigin}/sitemap.xml\n`)
+      },
+    },
+  }
+}
 
 type FigmaSiteConfiguration = {
   title?: string
